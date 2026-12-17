@@ -4,7 +4,6 @@ const int echoPin = 3;
 
 void setup() {
   Serial.begin(115200);
-
   pinMode(trigPin, OUTPUT);
   pinMode(echoPin, INPUT);
 }
