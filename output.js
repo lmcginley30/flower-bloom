@@ -1,121 +1,107 @@
 
 export function make({ THREE, anchor, hue }) {
-  const flower = new THREE.Group();
-  anchor.add(flower);
-
-  const petalColor = new THREE.Color(`hsl(${hue}, 90%, 60%)`);
-  const centerColor = new THREE.Color(`hsl(${hue}, 95%, 75%)`);
-
+  // Blue flower petals
   const petalMaterial = new THREE.MeshBasicMaterial({
-    color: petalColor,
+    color: new THREE.Color(`hsl(${hue}, 90%, 60%)`),
     transparent: true,
-    opacity: 0.2,
+    opacity: 0.05,
     side: THREE.DoubleSide
   });
 
+  // Yellow flower center
   const centerMaterial = new THREE.MeshBasicMaterial({
-    color: centerColor,
+    color: 0xffd34e,
     transparent: true,
-    opacity: 0.2
+    opacity: 0.05
   });
 
+  // Green stem and leaves
   const stemMaterial = new THREE.MeshBasicMaterial({
-    color: 0x32834a,
+    color: 0x36a65c,
     transparent: true,
-    opacity: 0.2
+    opacity: 0.05
   });
+
+  const flower = new THREE.Group();
+  anchor.add(flower);
 
   // Stem
   const stem = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.07, 0.11, 2.2, 8),
+    new THREE.CylinderGeometry(0.08, 0.12, 2.5, 10),
     stemMaterial
   );
-  stem.position.y = 1.1;
+  stem.position.y = 1.25;
   flower.add(stem);
 
   // Leaves
-  const leaves = [];
+  const leafGeometry = new THREE.SphereGeometry(1, 12, 8);
 
-  for (let i = 0; i < 2; i++) {
-    const leaf = new THREE.Mesh(
-      new THREE.SphereGeometry(0.5, 8, 6),
-      stemMaterial
-    );
+  const leftLeaf = new THREE.Mesh(leafGeometry, stemMaterial);
+  leftLeaf.scale.set(0.55, 0.12, 0.25);
+  leftLeaf.position.set(-0.3, 1.0, 0);
+  leftLeaf.rotation.z = -0.4;
+  flower.add(leftLeaf);
 
-    leaf.scale.set(0.25, 0.08, 0.65);
-    leaf.position.set(i === 0 ? -0.3 : 0.3, 0.9 + i * 0.5, 0);
-    leaf.rotation.z = i === 0 ? -0.5 : 0.5;
+  const rightLeaf = new THREE.Mesh(leafGeometry, stemMaterial);
+  rightLeaf.scale.set(0.55, 0.12, 0.25);
+  rightLeaf.position.set(0.3, 1.5, 0);
+  rightLeaf.rotation.z = 0.4;
+  flower.add(rightLeaf);
 
-    flower.add(leaf);
-    leaves.push(leaf);
-  }
+  // Flower head
+  const head = new THREE.Group();
+  head.position.y = 2.7;
+  flower.add(head);
 
-  // Flower petals
+  // Eight blue petals
+  const petalGeometry = new THREE.SphereGeometry(1, 16, 12);
   const petals = [];
-  const petalCount = 8;
 
-  for (let i = 0; i < petalCount; i++) {
-    const angle = (i / petalCount) * Math.PI * 2;
+  for (let i = 0; i < 8; i++) {
+    const angle = (i / 8) * Math.PI * 2;
 
-    const petal = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 10, 8),
-      petalMaterial
-    );
+    const petal = new THREE.Mesh(petalGeometry, petalMaterial);
+    petal.scale.set(0.55, 0.12, 0.28);
 
     petal.position.set(
-      Math.sin(angle) * 0.35,
-      2.3,
-      Math.cos(angle) * 0.35
+      Math.cos(angle) * 0.48,
+      0,
+      Math.sin(angle) * 0.48
     );
 
-    petal.rotation.y = angle;
-    petal.scale.set(0.25, 0.07, 0.35);
-
-    flower.add(petal);
+    petal.rotation.y = -angle;
+    head.add(petal);
     petals.push(petal);
   }
 
-  // Flower center
+  // Yellow center
   const center = new THREE.Mesh(
-    new THREE.SphereGeometry(0.25, 12, 8),
+    new THREE.SphereGeometry(0.27, 16, 12),
     centerMaterial
   );
-
-  center.position.y = 2.3;
-  flower.add(center);
+  head.add(center);
 
   return {
     update(value, dt, time) {
       const v = Math.max(0, Math.min(1, Number(value) || 0));
 
-      // The Commons controls the station's light.
+      // The room's light follows the sensor value
       anchor.userData.light = v;
-      anchor.userData.lightY = 1.5;
+      anchor.userData.lightY = 3;
 
-      // A little bloom remains visible at rest.
-      const bloom = 0.08 + v * 0.92;
-      const opacity = 0.18 + v * 0.82;
+      // Fade the flower in as someone approaches
+      const opacity = 0.05 + 0.95 * v;
 
       petalMaterial.opacity = opacity;
       centerMaterial.opacity = opacity;
       stemMaterial.opacity = opacity;
 
-      // Open the petals as someone approaches.
-      for (let i = 0; i < petals.length; i++) {
-        const petal = petals[i];
+      // Flower grows open as the value increases
+      const bloom = 0.12 + 0.88 * v;
+      head.scale.setScalar(bloom);
 
-        petal.scale.set(
-          0.25 * bloom,
-          0.07 * bloom,
-          0.35 * bloom
-        );
-      }
-
-      // The flower gently sways when awake.
-      flower.rotation.z = Math.sin(time * 1.5) * 0.04 * v;
-
-      // The center becomes more noticeable as it blooms.
-      center.scale.setScalar(0.6 + v * 0.4);
+      // Gentle movement when the flower is awake
+      head.rotation.y = Math.sin(time) * 0.08 * v;
     },
 
     dispose() {
